@@ -56,6 +56,12 @@
     ],
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "atothemb",
+    "extra": {
+      "eas": {
+        "projectId": "37ee9250-6f29-4fef-be2e-3699ffe5fb9a"
+      }
     }
   }
 }
