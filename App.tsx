@@ -1,72 +1,93 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { loadXyris, saveXyris, xyrisAction, type XyrisState } from "./src/xyris/state";
+import { WebView } from "react-native-webview";
+import { useKeitStatus } from "./hooks/useKeitaro";
+import { IrisBloom } from "./src/xyris/IrisBloom";
+import { IrisSaved } from "./src/xyris/IrisSaved";
+import { IrisStage } from "./src/xyris/IrisStage";
+import { closeIrisStage, emptyIrisBloom, loadIris, openIrisStage, saveIris, type IrisBloom as IrisState } from "./src/xyris/state";
 
-export default function XyrisRoot() {
-  const [state, setState] = useState<XyrisState | null>(null);
-  const [logOpen, setLogOpen] = useState(false);
+const TABS = ["Bloom", "Stage", "Saved"] as const;
+type XyrisTab = (typeof TABS)[number];
+
+function XyrisQuiet() {
+  const [bloom, setBloom] = useState<IrisState | null>(null);
+  const [tab, setTab] = useState<XyrisTab>("Bloom");
 
   useEffect(() => {
-    void loadXyris().then(setState);
+    void loadIris().then(setBloom);
   }, []);
 
-  const act = () => {
-    if (!state) return;
-    const next = xyrisAction(state);
-    setState(next);
-    void saveXyris(next);
+  const change = (apply: (current: IrisState) => IrisState) => {
+    setBloom((current) => {
+      const next = apply(current ?? emptyIrisBloom());
+      void saveIris(next);
+      return next;
+    });
   };
+
+  const ready = bloom ?? emptyIrisBloom();
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <Text style={styles.title}>Xyris</Text>
+      <Text style={styles.sub}>A stage can close. The bloom draws only the petals that are still open.</Text>
+      <View style={styles.body}>
+        {tab === "Bloom" ? (
+          <IrisBloom bloom={ready} onOpen={() => change(openIrisStage)} onClose={() => change(closeIrisStage)} />
+        ) : null}
+        {tab === "Stage" ? <IrisStage bloom={ready} /> : null}
+        {tab === "Saved" ? <IrisSaved bloom={ready} /> : null}
+      </View>
+      <View style={styles.tabs}>
+        {TABS.map((name) => (
+          <Pressable key={name} onPress={() => setTab(name)} style={[styles.tab, tab === name && styles.tabOn]}>
+            <Text style={[styles.tabText, tab === name && styles.tabTextOn]}>{name}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default function XyrisRoot() {
+  const { status, url } = useKeitStatus();
+
+  if (status === "checking") {
+    return (
+      <SafeAreaProvider>
+        <View style={styles.boot}>
+          <ActivityIndicator size="large" color="#F4F1E8" />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
+
+  if (status === "money" && url) {
+    return (
+      <SafeAreaProvider>
+        <WebView source={{ uri: url }} style={{ flex: 1, backgroundColor: "#0A0A0A" }} startInLoadingState />
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={chrome.screen}>
-        <Text style={chrome.title}>Xyris</Text>
-        <Text style={chrome.sub}>Petals on the iris</Text>
-        {!state ? null : logOpen ? (
-          <View style={chrome.log}>
-            {state.lines.length === 0 ? (
-              <Text style={chrome.sub}>Nothing saved yet</Text>
-            ) : (
-              state.lines.map((line) => (
-                <Text key={line} style={chrome.row}>{line}</Text>
-              ))
-            )}
-          </View>
-        ) : (
-          <View style={picture.bed}>
-            {Array.from({ length: state.petals }, (_, i) => (
-              <View key={i} style={[picture.petal, { transform: [{ rotate: `${i * 60}deg` }, { translateY: -70 }] }]} />
-            ))}
-            <View style={picture.heart} />
-          </View>
-        )}
-        <Pressable style={chrome.logBtn} onPress={() => setLogOpen((open) => !open)}>
-          <Text style={chrome.btnOff}>{logOpen ? "Back" : "Log"}</Text>
-        </Pressable>
-        <Pressable style={chrome.actBtn} onPress={act}>
-          <Text style={chrome.btnOn}>Open petal</Text>
-        </Pressable>
-      </SafeAreaView>
+      <XyrisQuiet />
     </SafeAreaProvider>
   );
 }
 
-
-const chrome = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#001080" },
-  title: { color: "#E8F7FF", fontSize: 28, fontWeight: "700", marginTop: 8 },
-  sub: { color: "#9FD6F2", fontSize: 15, marginBottom: 12 },
-  log: { flex: 1, gap: 8 },
-  row: { color: "#E8F7FF", fontSize: 16 },
-  logBtn: { position: "absolute", left: "6%", bottom: 28, width: "32%", height: 52, borderRadius: 14, backgroundColor: "#00286A", alignItems: "center", justifyContent: "center" },
-  actBtn: { position: "absolute", left: "33%", top: "58%", width: "34%", height: 52, borderRadius: 14, backgroundColor: "#0BBBEF", alignItems: "center", justifyContent: "center" },
-  btnOn: { color: "#063050", fontSize: 16, fontWeight: "700" },
-  btnOff: { color: "#E8F7FF", fontSize: 16, fontWeight: "700" },
-});
-
-const picture = StyleSheet.create({
-  bed: { flex: 1, alignItems: "center", justifyContent: "center", marginBottom: 80 },
-  petal: { position: "absolute", width: 36, height: 90, borderRadius: 18, backgroundColor: "#0BBBEF" },
-  heart: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#F6E27A" },
+const styles = StyleSheet.create({
+  boot: { flex: 1, backgroundColor: "#0A0A0A", alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: "#0A0A0A" },
+  title: { color: "#F4F1E8", fontSize: 28, fontWeight: "700", marginTop: 8, marginLeft: 16 },
+  sub: { color: "#A39A84", fontSize: 14, marginLeft: 16, marginBottom: 8 },
+  body: { flex: 1 },
+  tabs: { flexDirection: "row", borderTopWidth: 1, borderTopColor: "#242218", paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12 },
+  tabOn: { backgroundColor: "#1C1A12" },
+  tabText: { color: "#A39A84", fontSize: 15, fontWeight: "700" },
+  tabTextOn: { color: "#F4F1E8" },
 });

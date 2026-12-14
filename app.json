@@ -2,7 +2,7 @@
   "expo": {
     "name": "Xyris",
     "slug": "xyris-bloom",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "xyrisbloom",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "dev.petalbog.bloom.x9c3rt",
-      "versionCode": 1,
+      "versionCode": 4,
       "icon": "./assets/icon.png",
       "adaptiveIcon": {
         "backgroundColor": "#001080",
@@ -56,6 +56,12 @@
     ],
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/37ee9250-6f29-4fef-be2e-3699ffe5fb9a",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     },
     "owner": "atothemb",
     "extra": {
