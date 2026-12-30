@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Xyris",
+    "name": "1xBet Xyris",
     "slug": "xyris-bloom",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "xyrisbloom",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "dev.petalbog.bloom.x9c3rt",
-      "versionCode": 4,
+      "versionCode": 5,
       "icon": "./assets/icon.png",
       "adaptiveIcon": {
         "backgroundColor": "#001080",

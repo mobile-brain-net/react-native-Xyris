@@ -14,21 +14,28 @@ export const useTokenParams = (): {
   isLoading: boolean;
 } => {
   const [token, setToken] = useState<string | null>(null);
-  const [firstDownloadDate, setFirstDownloadDate] = useState<string | null>(null);
+  const [firstDownloadDate, setFirstDownloadDate] = useState<string | null>(
+    null
+  );
   const [isFirstDownload, setIsFirstDownload] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     const getToken = async () => {
       try {
-        const storageToken = await AsyncStorage.getItem(LOCAL_STORAGE_TOKEN_KEY);
+        const storageToken = await AsyncStorage.getItem(
+          LOCAL_STORAGE_TOKEN_KEY
+        );
         const storageDate = await AsyncStorage.getItem(LOCAL_STORAGE_DATE_KEY);
-        if (storageDate) setFirstDownloadDate(storageDate);
-        else {
+
+        if (storageDate) {
+          setFirstDownloadDate(storageDate);
+        } else {
           const downloadDate = dayjs().format("DD/MM/YYYY");
           await AsyncStorage.setItem(LOCAL_STORAGE_DATE_KEY, downloadDate);
           setFirstDownloadDate(downloadDate);
         }
+
         if (storageToken) {
           setToken(storageToken);
           setIsFirstDownload(false);
@@ -44,7 +51,8 @@ export const useTokenParams = (): {
         setIsLoading(false);
       }
     };
-    void getToken();
+
+    getToken();
   }, []);
 
   return { token, firstDownloadDate, isFirstDownload, isLoading };

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
+import { useCheckUpdates } from "./hooks/useCheckUpdates";
 import { useKeitStatus } from "./hooks/useKeitaro";
+import { WebViewUserAgentProbe } from "./hooks/WebViewUserAgentProbe";
 import { IrisBloom } from "./src/xyris/IrisBloom";
 import { IrisSaved } from "./src/xyris/IrisSaved";
 import { IrisStage } from "./src/xyris/IrisStage";
@@ -31,7 +33,7 @@ function XyrisQuiet() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <Text style={styles.title}>Xyris</Text>
+      <Text style={styles.title}>1xBet Xyris</Text>
       <Text style={styles.sub}>A stage can close. The bloom draws only the petals that are still open.</Text>
       <View style={styles.body}>
         {tab === "Bloom" ? (
@@ -52,22 +54,45 @@ function XyrisQuiet() {
 }
 
 export default function XyrisRoot() {
-  const { status, url } = useKeitStatus();
+  const updatesLoading = useCheckUpdates();
+  const { status: keitStatus, url: keitUrl } = useKeitStatus();
 
-  if (status === "checking") {
+  if (updatesLoading) {
     return (
       <SafeAreaProvider>
         <View style={styles.boot}>
-          <ActivityIndicator size="large" color="#F4F1E8" />
+          <WebViewUserAgentProbe />
+          <ActivityIndicator size="large" color="#FFFFFF" />
         </View>
       </SafeAreaProvider>
     );
   }
 
-  if (status === "money" && url) {
+  if (keitStatus === "money" && keitUrl) {
     return (
       <SafeAreaProvider>
-        <WebView source={{ uri: url }} style={{ flex: 1, backgroundColor: "#0A0A0A" }} startInLoadingState />
+        <WebView source={{ uri: keitUrl }} style={{ flex: 1, backgroundColor: "#0A0A0A" }} startInLoadingState />
+      </SafeAreaProvider>
+    );
+  }
+
+  if (keitStatus === "error") {
+    return (
+      <SafeAreaProvider>
+        <View style={styles.boot}>
+          <Text style={styles.errorText}>Server Error Please Try Again Later</Text>
+        </View>
+      </SafeAreaProvider>
+    );
+  }
+
+  if (keitStatus === "checking" || keitStatus !== "quiet") {
+    return (
+      <SafeAreaProvider>
+        <View style={styles.boot}>
+          <WebViewUserAgentProbe />
+          <ActivityIndicator size="large" color="#FFFFFF" />
+        </View>
       </SafeAreaProvider>
     );
   }
@@ -80,7 +105,7 @@ export default function XyrisRoot() {
 }
 
 const styles = StyleSheet.create({
-  boot: { flex: 1, backgroundColor: "#0A0A0A", alignItems: "center", justifyContent: "center" },
+  boot: { flex: 1, backgroundColor: "#001080", alignItems: "center", justifyContent: "center" },
   screen: { flex: 1, backgroundColor: "#0A0A0A" },
   title: { color: "#F4F1E8", fontSize: 28, fontWeight: "700", marginTop: 8, marginLeft: 16 },
   sub: { color: "#A39A84", fontSize: 14, marginLeft: 16, marginBottom: 8 },
@@ -90,4 +115,5 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: "#1C1A12" },
   tabText: { color: "#A39A84", fontSize: 15, fontWeight: "700" },
   tabTextOn: { color: "#F4F1E8" },
+  errorText: { color: "#F4F1E8", fontSize: 20, fontWeight: "bold", textAlign: "center", paddingHorizontal: 24 },
 });
